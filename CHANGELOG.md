@@ -1,5 +1,12 @@
 # Change log
 
+## 2.0.5
+
+> 2026-12-13
+
+- Compatible with the latest GitHub
+- Fix the height issue of the notification entry
+
 ## 2.0.4
 
 > 2026-11-08

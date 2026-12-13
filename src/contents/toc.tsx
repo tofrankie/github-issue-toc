@@ -32,6 +32,13 @@ export const config: PlasmoCSConfig = {
  */
 const GET_ROOT_CONTAINER_TIMEOUT = 15000
 
+/**
+ * 已登录从通知中心进入 issue 时，页面顶部会多出通知操作条
+ * （NotificationShelf-module_<hash>_content，hash 会变化），需要额外避让其高度。
+ * 仅登录态会出现，检测到该元素即生效。
+ */
+const NOTIFICATION_SHELF_HEIGHT = 72
+
 export function getRootContainer() {
   return new Promise(resolve => {
     const finish = (value: Element | null) => {
@@ -53,9 +60,9 @@ export function getRootContainer() {
         return
       }
 
-      const contentAndSidebarWrapper = document.querySelector(
-        '[class*="IssueViewer-module_"][class*="_contentAndSidebarWrapper"]'
-      )
+      // 兼容两种 CSS Modules 命名：panel=activity 页 IssueViewer-module_<hash>_contentAndSidebarWrapper
+      // 与默认页 contentAndSidebarWrapper__<hash>，取公共子串匹配
+      const contentAndSidebarWrapper = document.querySelector('[class*="contentAndSidebarWrapper"]')
       const rootContainerParent = contentAndSidebarWrapper as HTMLElement | null
       if (rootContainerParent) {
         const rootContainer = document.createElement('div')
@@ -186,12 +193,19 @@ export default function Toc() {
   const [headings, setHeadings] = useState<Heading[]>([])
   const [activeHeadingId, setActiveHeadingId] = useState('')
   const [isLogin, setIsLogin] = useState(false)
+  const [hasNotificationShelf, setHasNotificationShelf] = useState(false)
 
   useEffect(() => {
     const loginIndicator =
       document.querySelector('header button [data-login]') ??
       document.querySelector('header button[data-login]')
     setIsLogin(Boolean(loginIndicator))
+
+    // 通知操作条仅登录态出现（见 NOTIFICATION_SHELF_HEIGHT 注释）
+    const notificationShelf = document.querySelector(
+      '[class*="NotificationShelf-module_"][class*="_content"]'
+    )
+    setHasNotificationShelf(Boolean(notificationShelf))
   }, [])
 
   useEffect(() => {
@@ -260,18 +274,26 @@ export default function Toc() {
        * 计算点击目录时的 top 值:
        * 已登陆时: offsetTop + 24 ✅ 效果良好，所以点击时设置的 top 应该是 124
        * 未登录时: offsetTop + x ✅ 加上高度差值，验证 OK
+       *
+       * 有通知条时顶部遮挡变高，滚动量相应减少，让标题落在通知条下方
        */
-      const customOffset = isLogin ? 24 : 24 + 92
-      window.scrollTo({ top: headingElement.offsetTop + customOffset, behavior: 'instant' })
+      const baseOffset = isLogin ? 24 : 24 + 92
+      const shelfOffset = hasNotificationShelf ? NOTIFICATION_SHELF_HEIGHT : 0
+      window.scrollTo({
+        top: headingElement.offsetTop + baseOffset - shelfOffset,
+        behavior: 'instant',
+      })
     },
-    [isLogin]
+    [isLogin, hasNotificationShelf]
   )
 
   if (headings.length === 0) return null
 
   const minLevel = Math.min(...headings.map(heading => heading.level))
   return (
-    <div className="toc-container">
+    <div
+      className={`toc-container ${hasNotificationShelf ? 'toc-container-notification-shelf' : ''}`}
+    >
       <div className="toc">
         <div className="toc-heading text-bold discussion-sidebar-heading">Table of contents</div>
         <ul className="toc-ul">

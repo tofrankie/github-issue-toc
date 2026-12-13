@@ -10,6 +10,11 @@
   top: calc(56px + var(--base-size-8));
 }
 
+/* 有通知条（NotificationShelf）时额外避让其高度，数值与 toc.tsx 的 NOTIFICATION_SHELF_HEIGHT 保持一致 */
+.toc-container-notification-shelf {
+  top: calc(56px + 72px + var(--base-size-8));
+}
+
 .toc {
   position: absolute;
   right: 0;

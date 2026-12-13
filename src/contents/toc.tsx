@@ -54,7 +54,7 @@ export function getRootContainer() {
       }
 
       const contentAndSidebarWrapper = document.querySelector(
-        '[class*="contentAndSidebarWrapper__"]'
+        '[class*="IssueViewer-module_"][class*="_contentAndSidebarWrapper"]'
       )
       const rootContainerParent = contentAndSidebarWrapper as HTMLElement | null
       if (rootContainerParent) {
